@@ -28,21 +28,52 @@ echo ""
 #kernel 
 echo -e "${YELLOW}[2/7] Setting up kernel...${NC}"
 echo -e "${BLUE}Cloning kernel repository (branch 16)...${NC}"
+
+# Remove existing kernel directory if it exists
+if [ -d "kernel/nothing/sm8475" ]; then
+    echo -e "${BLUE}Removing existing kernel directory...${NC}"
+    rm -rf kernel/nothing/sm8475
+fi
+
 git clone https://github.com/neikos4962/kernel_nothing_sm8475.git -b 16 kernel/nothing/sm8475
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Kernel clone completed successfully${NC}"
 else
     echo -e "${RED}✗ Kernel clone failed${NC}"
+    exit 1
 fi
 
-echo -e "${BLUE}Initializing and updating kernel submodules...${NC}"
-cd kernel/nothing/sm8475
-git submodule init && git submodule update
-if [ $? -eq 0 ]; then
-    echo -e "${GREEN}✓ Kernel submodules updated successfully${NC}"
+echo -e "${BLUE}Setting up KernelSU submodules...${NC}"
+cd kernel/nothing/sm8475 || {
+    echo -e "${RED}✗ Failed to enter kernel directory${NC}"
+    exit 1
+}
+
+# Check if .gitmodules exists and initialize the correct submodules
+if [ -f ".gitmodules" ]; then
+    echo -e "${BLUE}Found .gitmodules, initializing submodules...${NC}"
+    
+    # Initialize KernelSU-Next and susfs4ksu submodules specifically
+    if git submodule update --init KernelSU-Next; then
+        echo -e "${GREEN}✓ KernelSU-Next initialized successfully${NC}"
+    else
+        echo -e "${YELLOW}⚠ KernelSU-Next initialization failed${NC}"
+    fi
+    
+    if git submodule update --init susfs4ksu; then
+        echo -e "${GREEN}✓ susfs4ksu initialized successfully${NC}"
+    else
+        echo -e "${YELLOW}⚠ susfs4ksu initialization failed${NC}"
+    fi
+    
+    echo -e "${GREEN}✓ KernelSU submodules setup completed${NC}"
 else
-    echo -e "${RED}✗ Kernel submodules update failed${NC}"
+    echo -e "${YELLOW}⚠ No .gitmodules file found${NC}"
+    if [ -d "KernelSU" ] || [ -d "KernelSU-Next" ]; then
+        echo -e "${GREEN}✓ KernelSU directories found, setup appears complete${NC}"
+    fi
 fi
+
 cd ../../..
 echo ""
 
